@@ -11,17 +11,7 @@
   "theme_color": "#FF6B35",
   "background_color": "#F6F7FB",
   "icons": [
-    {
-      "src": "assets/logo.png",
-      "sizes": "1024x1024",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/logo.png",
-      "sizes": "1024x1024",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "assets/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable" }
   ]
 }
