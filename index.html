@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>My Exams · لوحة الإدارة</title>
+  <link rel="icon" href="assets/logo.png">
+
+  <!-- PWA / واجهة الجوال -->
+  <meta name="theme-color" content="#FF6B35">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="My Exams">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="My Exams">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- شاشة الدخول (تُملأ من app.js) -->
+  <div id="login-screen"></div>
+
+  <!-- التطبيق (يُبنى بعد الدخول) -->
+  <div id="app"></div>
+
+  <!-- حاوية التنبيهات -->
+  <div id="toasts"></div>
+
+  <!-- المكتبات الخارجية (نسخة محلية — تعمل بدون إنترنت؛ البيانات الحيّة تبقى بحاجة لاتصال) -->
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/vendor/chart.js"></script>
+
+  <!-- النواة -->
+  <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/period.js"></script>
+  <script src="js/crud.js"></script>
+  <script src="js/import.js"></script>
+  <script src="js/tree.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/purchase_alerts.js"></script>
+  <script src="js/money_alerts.js"></script>
+
+  <!-- اللوحات -->
+  <script src="js/modules/dashboard.js"></script>
+  <script src="js/modules/academic.js"></script>
+  <script src="js/modules/bac.js"></script>
+  <script src="js/modules/cohorts.js"></script>
+  <script src="js/modules/groups.js"></script>
+  <script src="js/modules/students.js"></script>
+  <script src="js/modules/treasury.js"></script>
+  <script src="js/modules/income.js"></script>
+  <script src="js/modules/revenue.js"></script>
+  <script src="js/modules/payments.js"></script>
+  <script src="js/modules/subscriptions.js"></script>
+  <script src="js/modules/payroll.js"></script>
+  <script src="js/modules/salaries.js"></script>
+  <script src="js/modules/employees.js"></script>
+  <script src="js/modules/problems.js"></script>
+  <script src="js/modules/reports.js"></script>
+  <script src="js/modules/publishing.js"></script>
+  <script src="js/modules/publishers.js"></script>
+  <script src="js/modules/content_review.js"></script>
+  <script src="js/modules/change_requests.js"></script>
+  <script src="js/modules/signups.js"></script>
+  <script src="js/modules/accounts.js"></script>
+  <script src="js/modules/pubfiles.js"></script>
+  <script src="js/modules/purchases.js"></script>
+  <script src="js/modules/refunds.js"></script>
+  <script src="js/modules/payouts.js"></script>
+  <script src="js/modules/attendance.js"></script>
+  <script src="js/modules/activity.js"></script>
+  <script src="js/modules/storage.js"></script>
+  <script src="js/modules/settings.js"></script>
+
+  <!-- الإقلاع -->
+  <script src="js/app.js"></script>
+</body>
+</html>
