@@ -2,7 +2,7 @@
    - Cache-first لقشرة التطبيق (HTML/CSS/JS/المكتبات المحلية/اللوغو) → تعمل بلا إنترنت.
    - Supabase: الشبكة فقط دائماً (البيانات الحيّة تحتاج اتصالاً).
    - عند أي تحديث للملفات: ارفع رقم النسخة CACHE لإجبار إعادة التخزين. */
-const CACHE = 'mec-admin-v20';
+const CACHE = 'mec-admin-v21';
 const SUPABASE_HOST = 'nfqlfgiujcsccktqcpuh.supabase.co';
 
 const SHELL = [
@@ -76,7 +76,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    // نسخ اللوحة القديمة بس: اللوحة على mysyrianexams.com/admin بتشارك الدومين مع موقع الطلاب
+    await Promise.all(keys.filter((k) => k.startsWith('mec-admin-') && k !== CACHE).map((k) => caches.delete(k)));
     // لا نستخدم clients.claim() عمداً — يبدأ التحكّم عند التحميل التالي (يتفادى حلقة إعادة تحميل)
   })());
 });
@@ -95,6 +96,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) {
+      if (!c.url.startsWith(self.registration.scope)) continue; // تبويب موقع الطلاب على نفس الدومين مو لوحة
       try {
         if ('focus' in c) await c.focus();
         c.postMessage(msg);
