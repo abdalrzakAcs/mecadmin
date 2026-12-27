@@ -29,6 +29,8 @@ window.MEC = window.MEC || {};
       { key: 'content_review', label: 'مراجعة المحتوى', icon: 'eye', gate: () => can().canModerate },
       { key: 'change_requests', label: 'طلبات التعديل', icon: 'edit', gate: () => can().canModerate },
       { key: 'purchases', label: 'طلبات الشراء (شام كاش)', icon: 'dollar', gate: () => can().canSupportOps },
+      // مكتبة البكلوريا (الموقع): طلبات الدفع والاشتراكات للدعم والأدمن، والأسعار والإعدادات للأدمن بس (update29)
+      { key: 'bac_store', label: 'اشتراكات مكتبة البكلوريا', icon: 'tag', gate: () => can().canSupportOps },
       // الإرجاع: الدعم والأدمن بيشوفوا وبيرفضوا (الموافقة للمالك والمدير العام — السيرفر بيقرّر)
       { key: 'refunds', label: 'طلبات الإرجاع', icon: 'refresh', gate: () => can().canSupportOps },
       // السحب = تحويل مصاري للناشر ← المالك والمدير العام بس

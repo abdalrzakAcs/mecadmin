@@ -2,7 +2,7 @@
    - Cache-first لقشرة التطبيق (HTML/CSS/JS/المكتبات المحلية/اللوغو) → تعمل بلا إنترنت.
    - Supabase: الشبكة فقط دائماً (البيانات الحيّة تحتاج اتصالاً).
    - عند أي تحديث للملفات: ارفع رقم النسخة CACHE لإجبار إعادة التخزين. */
-const CACHE = 'mec-admin-v18';
+const CACHE = 'mec-admin-v19';
 const SUPABASE_HOST = 'nfqlfgiujcsccktqcpuh.supabase.co';
 
 const SHELL = [
@@ -33,6 +33,8 @@ const SHELL = [
   './js/modules/dashboard.js',
   './js/modules/academic.js',
   './js/modules/bac.js',
+  './js/modules/bac_store_mock.js',
+  './js/modules/bac_store.js',
   './js/modules/cohorts.js',
   './js/modules/groups.js',
   './js/modules/students.js',
