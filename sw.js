@@ -2,7 +2,7 @@
    - Cache-first لقشرة التطبيق (HTML/CSS/JS/المكتبات المحلية/اللوغو) → تعمل بلا إنترنت.
    - Supabase: الشبكة فقط دائماً (البيانات الحيّة تحتاج اتصالاً).
    - عند أي تحديث للملفات: ارفع رقم النسخة CACHE لإجبار إعادة التخزين. */
-const CACHE = 'mec-admin-v19';
+const CACHE = 'mec-admin-v20';
 const SUPABASE_HOST = 'nfqlfgiujcsccktqcpuh.supabase.co';
 
 const SHELL = [
@@ -85,7 +85,7 @@ self.addEventListener('message', (event) => { if (event.data === 'SKIP_WAITING')
 
 // ضغطة على إشعار جهاز («طلب شراء جديد» أو «طلب إرجاع/سحب جديد»): منرجّع تبويب اللوحة لقدّام
 // ومنفتح الطلب (وإذا مسكّر منفتحه). الصفحة من قائمة بيضا بس — أي شي تاني بيروح لطلبات الشراء
-const OPEN_ROUTES = ['refunds', 'payouts'];
+const OPEN_ROUTES = ['refunds', 'payouts', 'bac_store'];
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};

@@ -400,6 +400,8 @@
   const OST = { pending: ['قيد المراجعة', 'amber'], approved: ['مقبول', 'green'], rejected: ['مرفوض', 'red'] };
   const OTABS = [['pending', 'قيد المراجعة'], ['approved', 'مقبول'], ['rejected', 'مرفوض'], ['all', 'الكل']];
   let oFilter = 'pending', oSearch = '';
+  let oFocus = null;        // طلب جاي من التنبيه: منعلّمه ومننزل عليه
+  let oReload = null;       // تحديث قائمة الطلبات المفتوحة هلق (التنبيه بيناديها)
 
   // ملخص وصول الطالب الحالي — الشكل مو محدّد بالعقد بالحرف، فمنقبل مصفوفة أو كائن أو نص
   function accessHTML(a) {
@@ -542,13 +544,17 @@
     const list = document.createElement('div');
     body.appendChild(list);
 
-    async function reload() {
-      ui.loading(list);
+    async function reload(opts) {
+      const quiet = !!(opts && opts.quiet === true);
+      if (!quiet) ui.loading(list);
       const { data, error } = await api().rpc('admin_bac_orders', { p_status: oFilter, p_search: oSearch, p_limit: 200 });
+      if (quiet && error) return;   // تحديث هادي وفشل: منخلّي القائمة متل ما هي
       list.innerHTML = '';
       if (error) { list.appendChild(failState(error, 'الطلبات')); return; }
       const rows = Array.isArray(data) ? data : [];
       MEC.bacStoreBadge(true);
+      if (MEC.moneyWatch) MEC.moneyWatch.poll();   // رقم القائمة والتنبيه بيضلّوا مطابقين بعد أي قرار
+      const focus = oFocus; oFocus = null;
       if (!rows.length) {
         list.appendChild(ui.emptyState({ icon: 'inbox',
           title: oSearch ? 'ما في نتائج' : oFilter === 'pending' ? 'ما في طلبات دفع قيد المراجعة' : 'ما في طلبات',
@@ -561,7 +567,16 @@
       head.textContent = rows.length + (rows.length === 1 ? ' طلب' : ' طلبات');
       list.appendChild(head);
       rows.forEach((r) => list.appendChild(orderCard(r, reload)));
+      if (focus) {
+        const el = Array.from(list.children).find((x) => x.dataset && x.dataset.id === String(focus));
+        if (el) {
+          el.style.outline = '2px solid var(--brand)';
+          el.scrollIntoView({ block: 'center' });
+          setTimeout(() => { el.style.outline = ''; }, 6000);
+        } else toastNC('هالطلب انبتّ فيه من قبل', 'info');
+      }
     }
+    oReload = (opts) => { if (list.isConnected) reload(opts); };
     tabs.querySelectorAll('.tab').forEach((b) => {
       b.onclick = () => {
         oFilter = b.dataset.k;
@@ -660,8 +675,24 @@
     { key: 'subs', label: 'اشتراكات الطلاب', render: renderSubs },
   ];
   let section = 'orders';
+  let shown = null;          // مكان الصفحة المفتوحة هلق
+
+  // جاي من تنبيه «طلب اشتراك جديد»: منفتح «طلبات الدفع» ← قيد المراجعة عالطلب نفسو
+  function takeFocus() {
+    if (MEC.bacStoreFocus === undefined) return false;
+    oFocus = MEC.bacStoreFocus; MEC.bacStoreFocus = undefined;
+    section = 'orders'; oFilter = 'pending'; oSearch = '';
+    return true;
+  }
+  MEC.bacStoreReload = (opts) => {
+    if (!shown || !shown.isConnected) return;
+    if (opts && opts.quiet) { if (section === 'orders' && oReload) oReload(opts); return; }
+    render(shown);
+  };
 
   async function render(host) {
+    shown = host;
+    takeFocus();
     host.innerHTML = '';
     const visible = SECTIONS.filter((s) => !s.admin || can().isAdmin);
     if (!visible.some((s) => s.key === section)) section = visible[0].key;

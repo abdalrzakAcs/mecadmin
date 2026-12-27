@@ -8,6 +8,8 @@
      والمدير العام والدعم)، والسحب ما إلو قراءة (الجدول بلا سياسات) ⇒ بيشتغل بعد update23 بس.
      ومنرجع نجرّب الدالة كل عاشر فحص، فبيتحوّل لحالو أول ما ينشغّل الملف بلا تحديث للصفحة.
    - الرنّة وصندوق البطاقات وعدّاد العنوان مشتركين مع تنبيه الشراء (MEC.purchaseWatch).
+   - طلبات اشتراك مكتبة البكلوريا من الموقع (update29) بتمرق من هون كمان: قراءة لحالها
+     (admin_bac_pending_count ثم admin_bac_orders)، فأي عطل بالإرجاع والسحب ما بيوقّفها والعكس.
    - مين بيشوف شو: الإرجاع للمالك/المدير العام/الدعم/الأدمن، والسحب للمالك والمدير العام بس
      (نفس بوابات السيرفر mec_can_see_refunds و mec_can_pay_publishers). */
 window.MEC = window.MEC || {};
@@ -28,6 +30,10 @@ MEC.moneyWatch = (function () {
     payout: {
       route: 'payouts', emoji: '💸', flip: '💸 طلب سحب جديد!',
       gate: () => can('isAdmin'), focus: 'payoutsFocus', reload: 'payoutsReload',
+    },
+    bac: {
+      route: 'bac_store', emoji: '📚', flip: '📚 طلب اشتراك بكلوريا جديد!',
+      gate: () => can('canSupportOps'), focus: 'bacStoreFocus', reload: 'bacStoreReload',
     },
   };
   const K = Object.keys(KINDS);
@@ -234,12 +240,28 @@ MEC.moneyWatch = (function () {
     return { rich: false, refund: { rows, count: count == null ? rows.length : count }, payout: null };
   }
 
+  // طلبات اشتراك البكلوريا — undefined = قطعة نت (منضل على آخر رقم)، null = الميزة مو موجودة أو ممنوعة
+  async function fetchBac() {
+    if (!KINDS.bac.gate()) return null;
+    const call = (fn, args) => (MEC.bacMock ? MEC.bacMock.rpc(fn, args) : db().rpc(fn, args));
+    try {
+      const c = await call('admin_bac_pending_count', {});
+      if (c.error) return isMissingFn(c.error) || isDenied(c.error) ? null : undefined;
+      const count = Number(c.data || 0);
+      if (!count) return { rows: [], count: 0 };
+      const { data, error } = await call('admin_bac_orders', { p_status: 'pending', p_search: '', p_limit: 100 });
+      if (error || !Array.isArray(data)) return undefined;
+      return { rows: data, count: Math.max(count, data.length) };
+    } catch (e) { return undefined; }
+  }
+
   // تفاصيل العرض للجديد بس — أي نقص ما بيوقّف التنبيه (البطاقة بتطلع بالموجود)
   function mergeById(list, data) {
     const map = new Map((data || []).map((x) => [x.id, x]));
     return list.map((r) => Object.assign({}, r, map.get(r.id) || {}));
   }
   async function enrich(k, list, rich) {
+    if (k === 'bac') return list;   // صفوف admin_bac_orders كاملة أصلاً
     try {
       if (k === 'payout') {
         const { data, error } = await db().rpc('admin_payout_requests', { p_status: 'pending' });
@@ -285,11 +307,15 @@ MEC.moneyWatch = (function () {
     if (polling) { again = true; return; }
     polling = true;
     try {
-      const res = await fetchPending();
+      const bacJob = fetchBac();
+      let res = null, failed = null;
+      try { res = await fetchPending(); } catch (e) { failed = e; }
+      const bac = await bacJob;
       pollNo++;
       for (const k of K) {
         const s = S[k], cfg = KINDS[k];
-        const part = cfg.gate() ? res[k] : null;
+        if (k === 'bac' ? bac === undefined : !res) continue;   // هالمصدر ما جاوب: منخلّي آخر حالة
+        const part = cfg.gate() ? (k === 'bac' ? bac : res[k]) : null;
         s.on = !!part;
         s.count = part ? part.count : 0;
         MEC.setBadge(cfg.route, s.count);
@@ -300,9 +326,10 @@ MEC.moneyWatch = (function () {
           if (s.count > 0 && routeKey() !== cfg.route) showQuiet(k, s.count);
           continue;
         }
-        const full = await enrich(k, verdict.list, res.rich);
+        const full = await enrich(k, verdict.list, !!(res && res.rich));
         announce(k, full, verdict.loud);
       }
+      if (failed) throw failed;
     } catch (e) {
       console.warn('[money-watch]', e && e.message ? e.message : e);
     } finally {
@@ -357,6 +384,8 @@ MEC.moneyWatch = (function () {
         <button class="btn btn-sm btn-ghost" type="button" data-x>بعدين</button>
       </div>`;
   }
+  const bacPrice = (r) => num(Number(r.snap_price || 0)) + ' ' + (r.snap_currency || 'ل.س');
+  const bacTitle = (r) => (r.snap_title || 'اشتراك') + (r.snap_plan_label ? ' · ' + r.snap_plan_label : '');
   const refundAmount = (r) => Number(r.refund_amount || (r.purchase && r.purchase.amount) || 0);
 
   function showCard(k, r) {
@@ -379,6 +408,16 @@ MEC.moneyWatch = (function () {
         ${contact ? `<div class="pa-line"><span class="pa-ltr-inline" dir="ltr">${esc(contact)}</span></div>` : ''}
         ${reason ? `<div class="pa-line">السبب: «${esc(clip(reason, 140))}»</div>` : ''}
         ${r.publisher_name ? `<div class="pa-line">الناشر: ${esc(r.publisher_name)}</div>` : ''}`;
+    } else if (k === 'bac') {
+      label = 'إيصال التحويل';
+      proof = MEC.receipts && !MEC.bacMock ? MEC.receipts.thumb(r.receipt_path || null, 104) : null;
+      info = `
+        <div class="pa-course">${esc(bacTitle(r))}</div>
+        <div class="pa-amount">${esc(bacPrice(r))}</div>
+        <div class="pa-line">الطالب: <b>${esc(r.buyer_name || '—')}</b></div>
+        ${r.buyer_email ? `<div class="pa-line"><span class="pa-ltr-inline" dir="ltr">${esc(r.buyer_email)}</span></div>` : ''}
+        ${r.sham_ref ? `<div class="pa-line">رقم الإشعار: <span class="pa-ltr-inline" dir="ltr">${esc(r.sham_ref)}</span></div>` : ''}
+        ${r.dup_receipt ? '<div class="pa-line" style="color:var(--danger)">نفس صورة الإيصال مرفوعة بطلب تاني</div>' : ''}`;
     } else {
       const contact = r.requester_phone || r.publisher_phone || '';
       label = r.qr_ok ? 'رمز شام كاش تبعه' : 'رمز QR مو من التطبيق';
@@ -392,7 +431,7 @@ MEC.moneyWatch = (function () {
         ${contact ? `<div class="pa-line"><span class="pa-ltr-inline" dir="ltr">${esc(contact)}</span></div>` : ''}
         ${r.note ? `<div class="pa-line">ملاحظته: ${esc(clip(r.note, 120))}</div>` : ''}`;
     }
-    el.innerHTML = headHtml(k, k === 'refund' ? 'طلب إرجاع جديد' : 'طلب سحب أرباح جديد', r.created_at) + `
+    el.innerHTML = headHtml(k, k === 'refund' ? 'طلب إرجاع جديد' : k === 'bac' ? 'طلب اشتراك بكلوريا جديد' : 'طلب سحب أرباح جديد', r.created_at) + `
       <div class="pa-body">
         <div class="pa-proof"><div class="pa-proof-label">${esc(label)}</div></div>
         <div class="pa-info">${info}</div>
@@ -412,6 +451,9 @@ MEC.moneyWatch = (function () {
     if (k === 'refund') {
       titleText = rows.length + ' طلبات إرجاع جديدة';
       line = 'وصلت طلبات إرجاع جديدة، كل طلب ومعو سببه وإيصال الشراء.';
+    } else if (k === 'bac') {
+      titleText = rows.length + ' طلبات اشتراك بكلوريا جديدة';
+      line = 'طلاب دفعوا من الموقع وناطرين تتأكدوا من وصول المبلغ.';
     } else {
       const total = rows.reduce((t, r) => t + Number(r.amount || 0), 0);
       titleText = rows.length + ' طلبات سحب جديدة';
@@ -433,9 +475,13 @@ MEC.moneyWatch = (function () {
     const el = newCard(k, 'quiet');
     const titleText = k === 'refund'
       ? (n === 1 ? 'عندك طلب إرجاع مفتوح' : 'عندك ' + n + ' طلبات إرجاع مفتوحة')
+      : k === 'bac'
+      ? (n === 1 ? 'عندك طلب اشتراك بكلوريا قيد المراجعة' : 'عندك ' + n + ' طلبات اشتراك بكلوريا قيد المراجعة')
       : (n === 1 ? 'عندك طلب سحب بانتظار التحويل' : 'عندك ' + n + ' طلبات سحب بانتظار التحويل');
     const line = k === 'refund'
       ? 'طلبات وصلت من قبل ولسا ما حدا قرّر فيها.'
+      : k === 'bac'
+      ? 'طلاب دفعوا من الموقع وناطرين تتأكدوا من وصول المبلغ.'
       : 'ناشرين طلبوا سحب أرباحهم ولسا ما حدا حوّلها.';
     el.innerHTML = headHtml(k, titleText, null) + `
       <div class="pa-info" style="padding:2px 2px 0"><div class="pa-line">${esc(line)}</div></div>` +
@@ -472,6 +518,13 @@ MEC.moneyWatch = (function () {
           '\n' + (r.student_name || 'طالب') + ' طلب يرجّع الدورة', r.id);
       } else {
         sysNotify(k, '↩️ ' + rows.length + ' طلبات إرجاع جديدة', 'افتح اللوحة وشوف الأسباب', null);
+      }
+    } else if (k === 'bac') {
+      if (rows.length === 1) {
+        const r = rows[0];
+        sysNotify(k, '📚 طلب اشتراك بكلوريا جديد', bacTitle(r) + ' — ' + bacPrice(r) + '\n' + (r.buyer_name || 'طالب') + ' بعت إيصال الدفع', r.id);
+      } else {
+        sysNotify(k, '📚 ' + rows.length + ' طلبات اشتراك بكلوريا جديدة', 'افتح اللوحة وتأكد من وصول المبالغ', null);
       }
     } else if (rows.length === 1) {
       const r = rows[0];
@@ -608,6 +661,7 @@ MEC.moneyWatch = (function () {
       #purchase-alerts .pa-card[data-src="money"]{box-shadow:var(--shadow-lg)}
       #purchase-alerts .pa-card[data-kind="refund"]{border-color:var(--danger)}
       #purchase-alerts .pa-card[data-kind="payout"]{border-color:var(--warning)}
+      #purchase-alerts .pa-card[data-kind="bac"]{border-color:var(--brand)}
       #purchase-alerts .pa-card[data-kind="refund"] .pa-title,
       #purchase-alerts .pa-card[data-kind="refund"] .pa-amount{color:var(--danger)}
       #purchase-alerts .pa-card[data-kind="payout"] .pa-title,
